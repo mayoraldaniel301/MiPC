@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Firma de release opcional vía secretos de GitHub Actions.
+// Sin secretos, el workflow genera el APK debug (instalable directo desde
+// GitHub, no apto para Play Store). Ver docs/ANDROID-APK.md.
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def hasReleaseKey = keystorePath != null && new File(keystorePath).exists()
+
+android {
+    namespace 'com.danielmayoral.mipc'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.danielmayoral.mipc'
+        minSdk 26
+        targetSdk 34
+        // El workflow inyecta la versión del tag (v0.2.1 -> 0.2.1).
+        versionCode((System.getenv('MIPC_VERSION_CODE') ?: '3') as int)
+        versionName(System.getenv('MIPC_VERSION') ?: '0.2.0')
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (hasReleaseKey) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            // APK de instalación directa cuando no hay clave de release.
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Sin dependencias: solo el SDK de Android (WebView del sistema).
+dependencies {
+}

@@ -1,0 +1,5 @@
+// MiPC Android: wrapper WebView nativo (Java, sin dependencias de terceros).
+// Solo el plugin de Android; la app no carga librerías externas.
+plugins {
+    id 'com.android.application' version '8.5.2' apply false
+}
