@@ -28,10 +28,24 @@ jobs:
         run: |
           New-Item -ItemType Directory dist | Out-Null
           Copy-Item target/release/mipc.exe dist/
-          if (Test-Path iniciar-mipc.bat) { Copy-Item iniciar-mipc.bat dist/ }
-          if (Test-Path README.md) { Copy-Item README.md dist/ }
-          if (Test-Path LICENSE) { Copy-Item LICENSE dist/ }
-          Compress-Archive -Path dist/* -DestinationPath MiPC-windows-x64.zip
+          Copy-Item iniciar-mipc.bat dist/
+          Copy-Item README.md dist/
+          Copy-Item LICENSE dist/
+          Copy-Item -Recurse scripts dist/scripts
+          New-Item -ItemType Directory -Force dist/frontend | Out-Null
+          Copy-Item -Recurse frontend/dist dist/frontend/dist
+          $requeridos = @("dist/mipc.exe", "dist/iniciar-mipc.bat", "dist/scripts/primer-arranque.ps1", "dist/frontend/dist/index.html")
+          foreach ($r in $requeridos) { if (-not (Test-Path $r)) { throw "Falta $r en el paquete" } }
+          Compress-Archive -Path dist/* -DestinationPath MiPC-windows-x64.zip -Force
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead("$PWD/MiPC-windows-x64.zip")
+          $nombres = @($zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
+          $zip.Dispose()
+          Write-Host "Contenido del ZIP:"
+          $nombres | ForEach-Object { Write-Host "  $_" }
+          foreach ($r in @("mipc.exe", "iniciar-mipc.bat", "scripts/primer-arranque.ps1", "frontend/dist/index.html")) {
+            if ($nombres -notcontains $r) { throw "El ZIP no contiene $r" }
+          }
       - uses: softprops/action-gh-release@v2
         with:
           files: |
