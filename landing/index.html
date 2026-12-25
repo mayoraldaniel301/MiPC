@@ -1,29 +1,175 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MiPC — Apaga tu PC Windows desde el móvil, gratis y privado</title>
 <meta name="description" content="MiPC controla tu PC Windows desde el móvil: apagar con temporizador, CPU/RAM en directo, archivos, programas, volumen, portapapeles y Wake on LAN. Gratis, open source en Rust, privado con Tailscale, sin abrir puertos.">
-<meta name="keywords" content="apagar pc desde el móvil, controlar pc desde el móvil, wake on lan, remote pc control, self hosted, rust, tailscale, apagar ordenador a distancia">
 <meta property="og:title" content="MiPC — Tu PC, en tu bolsillo"><meta property="og:description" content="Apago mi PC desde la cama. Gratis, privado y open source.">
-<meta property="og:image" content="banner-mipc.png"><meta property="og:type" content="website">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:url" content="https://mipc-bcc.pages.dev/">
+<meta property="og:image" content="https://mipc-bcc.pages.dev/banner-mipc.png"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏻</text></svg>">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"MiPC","operatingSystem":"Windows","applicationCategory":"UtilitiesApplication","offers":{"@type":"Offer","price":"0"},"description":"Controla tu PC Windows desde el móvil, privado con Tailscale."}</script>
-<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0f14;color:#eef4ff;text-align:center}main{max-width:980px;margin:auto;padding:48px 20px}h1{font-size:clamp(2.4rem,7vw,4.5rem);line-height:1.02}.g{color:#4ade80}.btn{display:inline-block;background:#22c55e;color:#04120a;font-weight:800;padding:16px 28px;border-radius:999px;text-decoration:none;margin:8px}.btn2{background:#1e293b;color:#fff}img{max-width:min(340px,80vw);border-radius:28px;margin:14px;box-shadow:0 24px 70px #000}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;text-align:left}.card{background:#121a24;border:1px solid #223044;border-radius:20px;padding:20px}small{color:#94a3b8}</style></head>
-<body><main>
-<p>⏻ MiPC · gratis · open source · Rust</p>
-<h1>Apago mi PC<br><span class="g">desde la cama.</span></h1>
-<p>Controla tu PC Windows desde el móvil como si estuvieras delante. Sin abrir puertos, sin nube, sin pagar.</p>
-<a class="btn" style="font-size:1.25rem;padding:1rem 2rem" href="https://github.com/mayoraldaniel301/MiPC/releases/latest">⬇ Descargar MiPC para Windows (.exe)</a><p>Un clic, sin compilar · En el móvil: abre MiPC y «Añadir a pantalla de inicio» (el .exe es solo Windows)</p>
-<a class="btn btn2" href="#funciones">Ver qué hace ↓</a>
-<div><img src="movil-energia.png" alt="Apagar el PC desde el móvil con temporizador"><img src="movil-panel.png" alt="CPU y RAM del PC en directo en el móvil"></div>
-<section id="funciones" class="grid">
-<div class="card"><h2>⏻ Energía</h2><p>Apagar, reiniciar, suspender y bloquear con temporizador y cancelación. Wake on LAN para encenderlo.</p></div>
-<div class="card"><h2>📊 En directo</h2><p>CPU, RAM, discos, procesos, gráficas e historial. Captura de pantalla bajo demanda.</p></div>
-<div class="card"><h2>📁 Archivos</h2><p>Busca, descarga y sube archivos. Portapapeles compartido y enlaces que se abren en tu PC.</p></div>
-<div class="card"><h2>🔊 Control total</h2><p>Programas, volumen, música, brillo y notificaciones al PC desde el sofá.</p></div>
-<div class="card"><h2>🔒 Privado</h2><p>Solo escucha en local. Acceso por tu red privada de Tailscale, contraseña + 2FA.</p></div>
-<div class="card"><h2>🚀 En 3 minutos</h2><p>Descarga, doble clic, escanea tu código y añade la app a tu pantalla de inicio.</p></div>
-</section>
-<h2>¿Te sirve? Dale una ⭐</h2><p>Las estrellas ayudan a que más gente lo descubra y a mí a seguir mejorándolo.</p>
-<a class="btn" href="https://github.com/mayoraldaniel301/MiPC">⭐ Ir a GitHub</a>
-<p><small>Hecho por Daniel Mayoral, aprendiendo un proyecto cada vez. MIT.</small></p>
-</main></body></html>
+<style>
+:root{--bg:#070b14;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--text:#eef2ff;--muted:#9fb0c9;--cyan:#22d3ee;--violet:#a78bfa;--green:#34d399;--radius:22px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:rgba(34,211,238,.35)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
+.aurora{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.aurora::before,.aurora::after{content:"";position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.26}
+.aurora::before{background:#0e7490;top:-28vmax;left:-16vmax}
+.aurora::after{background:#5b21b6;bottom:-30vmax;right:-16vmax}
+.wrap{max-width:1120px;margin:auto;padding-left:calc(20px + env(safe-area-inset-left,0px));padding-right:calc(20px + env(safe-area-inset-right,0px))}
+.skip{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+.skip:focus{position:static;width:auto;height:auto;padding:.6rem 1rem;background:var(--cyan);color:#04222b;font-weight:700}
+/* Cabecera */
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);background:rgba(7,11,20,.78);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:1.2rem;padding-top:calc(.7rem + env(safe-area-inset-top,0px));padding-bottom:.7rem}
+.logo{display:flex;align-items:center;gap:.6rem;color:var(--text);text-decoration:none;font-weight:800;font-size:1.15rem}
+.logo-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#0891b2,#7c3aed);color:#fff;font-size:1.2rem;box-shadow:0 8px 22px rgba(8,145,178,.4)}
+.topnav{margin-left:auto;display:flex;gap:1.1rem;align-items:center}
+.topnav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.95rem}
+.topnav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.8rem 1.5rem;border-radius:16px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:transform .15s ease,background .15s ease}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,#0e7490,#1d4ed8);color:#fff;box-shadow:0 10px 28px rgba(29,78,216,.35)}
+.btn-primary:hover{background:linear-gradient(135deg,#155e75,#1e40af)}
+.btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.09)}
+.btn-sm{min-height:40px;padding:.5rem 1rem;border-radius:12px;font-size:.92rem}
+/* Hero */
+.hero{display:grid;gap:2.6rem;align-items:center;padding:3.2rem 0 2.4rem}
+.eyebrow{display:inline-flex;align-items:center;gap:.5rem;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:.35rem .9rem;font-size:.85rem;color:var(--muted);font-weight:600}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+h1{font-size:clamp(2.6rem,7vw,4.4rem);line-height:1.03;letter-spacing:-.03em;margin:.9rem 0 1rem}
+h1 .grad{background:linear-gradient(90deg,#67e8f9,#a5f3fc,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:clamp(1.05rem,2.4vw,1.25rem);line-height:1.55;max-width:34rem;margin:0 0 1.6rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:.8rem}
+.micro{color:var(--muted);font-size:.9rem;margin-top:1rem}
+.phones{display:flex;justify-content:center;gap:1.4rem;position:relative}
+.phone{width:min(270px,44vw);aspect-ratio:390/844;background:#0b1220;border:1px solid rgba(255,255,255,.14);border-radius:44px;padding:10px;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.phone img{width:100%;height:100%;object-fit:contain;display:block;border-radius:36px;background:#0e1729}
+.phone.left{transform:rotate(-3deg) translateY(14px)}
+.phone.right{transform:rotate(2.5deg)}
+.phones::before{content:"";position:absolute;inset:auto 0 -8% 0;height:60%;background:radial-gradient(closest-side,rgba(34,211,238,.20),transparent);filter:blur(10px);z-index:-1}
+/* Secciones */
+section{padding:2.6rem 0;scroll-margin-top:84px}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.02em;margin:0 0 .6rem}
+.sub{color:var(--muted);max-width:38rem;line-height:1.55;margin:0 0 1.8rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.4rem;backdrop-filter:blur(14px)}
+.card h3{margin:.7rem 0 .4rem;font-size:1.05rem}
+.card p{color:var(--muted);line-height:1.55;margin:0}
+.icon{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,rgba(8,145,178,.35),rgba(124,58,237,.35));border:1px solid var(--line)}
+.icon svg{width:24px;height:24px;stroke:var(--cyan);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;counter-reset:step}
+.step{position:relative}
+.step::before{counter-increment:step;content:counter(step);position:absolute;top:1.1rem;right:1.2rem;font-size:2.2rem;font-weight:800;color:rgba(255,255,255,.10)}
+.step p{color:var(--muted);line-height:1.55;margin:0}
+.step code{color:var(--cyan)}
+.secure{display:flex;flex-wrap:wrap;gap:.6rem}
+.pill{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:999px;padding:.5rem 1rem;font-weight:600;font-size:.92rem}
+.pill svg{width:16px;height:16px;stroke:var(--green);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+details.card{padding:1.1rem 1.4rem}
+details.card+details.card{margin-top:.7rem}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);line-height:1.55}
+.cta-final{text-align:center}
+.cta-final .btn{margin:.3rem}
+footer{border-top:1px solid var(--line);padding:1.6rem 0 calc(1.6rem + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:.9rem}
+.foot-in{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+footer a{color:var(--muted)}
+@media(min-width:920px){
+  .hero{grid-template-columns:1.05fr .95fr;padding-top:4.5rem}
+  .phone{width:min(300px,30vw)}
+}
+@media(max-width:640px){
+  .topnav a:not(.btn){display:none}
+  .phone.left,.phone.right{transform:none}
+  .phones{gap:.7rem}
+  .phone{flex:1 1 0;min-width:0;width:auto}
+  .cta-row .btn{flex:1 1 100%}
+}
+@media(max-width:900px){.card,.topbar{backdrop-filter:none}.aurora::before,.aurora::after{filter:blur(50px)}}
+@media(forced-colors:active){h1 .grad{color:CanvasText;background:none;-webkit-background-clip:initial;background-clip:initial}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="topbar"><div class="wrap topbar-in">
+  <a class="logo" href="#"><span class="logo-mark" aria-hidden="true">⏻</span>MiPC</a>
+  <nav class="topnav" aria-label="Principal">
+    <a href="#funciones">Funciones</a><a href="#como">Cómo funciona</a><a href="#faq">FAQ</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/mayoraldaniel301/MiPC/releases/latest/download/MiPC-windows-x64.zip">⬇ Descargar</a>
+  </nav>
+</div></header>
+<main id="contenido" class="wrap">
+  <div class="hero">
+    <div>
+      <span class="eyebrow"><i aria-hidden="true"></i> Gratis · Open source · Sin nube ni telemetría</span>
+      <h1>Apago mi PC<br><span class="grad">desde la cama.</span></h1>
+      <p class="lead">Controla tu PC Windows desde el móvil como si estuvieras delante: energía con temporizador, estado en directo, archivos, programas, volumen y Wake on LAN. Privado con Tailscale, sin abrir puertos.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/mayoraldaniel301/MiPC/releases/latest/download/MiPC-windows-x64.zip">⬇ Descargar para Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/mayoraldaniel301/MiPC/releases/latest/download/MiPC-Android.apk">Android (.apk)</a>
+      </div>
+      <p class="micro">Windows: descarga el ZIP, botón derecho → «Extraer todo» y doble clic en <strong>iniciar-mipc.bat</strong>. Sin compilar. En el móvil, la app se añade a la pantalla de inicio.</p>
+    </div>
+    <div class="phones" aria-label="Capturas de la app MiPC en el móvil">
+      <div class="phone left"><img src="movil-energia.png" width="780" height="1688" alt="Apagar el PC desde el móvil con temporizador" loading="lazy"></div>
+      <div class="phone right"><img src="movil-panel.png" width="780" height="1688" alt="CPU y RAM del PC en directo en el móvil" loading="lazy"></div>
+    </div>
+  </div>
+
+  <section id="funciones" aria-labelledby="funciones-h">
+    <h2 id="funciones-h">Todo tu PC, en tu bolsillo</h2>
+    <p class="sub">Una app ligera en tu PC (Rust) y una PWA en el móvil. Sin cuentas en la nube: todo queda entre tu ordenador y tu teléfono.</p>
+    <div class="grid">
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/></svg></div><h3>Energía con temporizador</h3><p>Apagar, reiniciar, suspender y bloquear con cuenta atrás (hasta 24 h) y cancelación en un toque. Wake on LAN para encenderlo.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-8"/><path d="M22 19H2"/></svg></div><h3>Estado en directo</h3><p>CPU, RAM, discos y procesos en vivo, con gráficas que se actualizan cada 2 segundos y captura de pantalla bajo demanda.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Archivos</h3><p>Busca en todo tu PC, descarga y sube archivos (hasta 512 MB en streaming), solo dentro de las carpetas que tú permitas.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></svg></div><h3>Programas y atajos</h3><p>Abre solo los programas que configures, con sus iconos reales y favoritos en un toque. Sin comandos arbitrarios.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></div><h3>Volumen, brillo y avisos</h3><p>Volumen y música desde el sofá, brillo de pantalla, portapapeles compartido y notificaciones al PC. También por voz en español.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Privado por diseño</h3><p>El servidor solo escucha en tu propio PC (127.0.0.1). Desde fuera solo se entra por tu red privada de Tailscale, con tu contraseña (2FA opcional).</p></article>
+    </div>
+  </section>
+
+  <section id="como" aria-labelledby="como-h">
+    <h2 id="como-h">En 3 minutos</h2>
+    <p class="sub">Sin instalar nada raro en el PC y sin abrir puertos en tu router.</p>
+    <div class="steps">
+      <article class="card step"><h3>Instala Tailscale</h3><p>En el PC Windows y en el móvil, con la misma cuenta gratis. Es tu red privada entre ambos.</p></article>
+      <article class="card step"><h3>Descomprime y ejecuta</h3><p>Descarga el ZIP, «Extraer todo» en una carpeta (p. ej. <code>C:\MiPC</code>) y doble clic en <code>iniciar-mipc.bat</code>. La ventana muestra tu código de instalación y tu dirección <code>…ts.net</code>.</p></article>
+      <article class="card step"><h3>Abre en el móvil</h3><p>Escribe esa dirección, usa tu código, crea tu contraseña y añade la página a la pantalla de inicio: queda como una app más.</p></article>
+    </div>
+    <p class="sub" style="margin-top:1.4rem">Tu PC no se expone a internet:</p>
+    <div class="secure">
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Solo localhost + Tailscale</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sin abrir puertos</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Contraseña argon2id</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Sin telemetría ni nube</span>
+      <span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Open source (MIT)</span>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-h">
+    <h2 id="faq-h">Preguntas frecuentes</h2>
+    <details class="card"><summary>¿Es seguro? ¿Se abre mi PC a internet?</summary><p>No. El servidor escucha solo en <code>127.0.0.1</code> de tu PC. El acceso remoto va únicamente por tu red privada de Tailscale, con tu contraseña. Nunca abras puertos por esto.</p></details>
+    <details class="card"><summary>¿Funciona fuera de casa?</summary><p>Sí, mientras el PC y el móvil estén en tu misma red de Tailscale. Y con Wake on LAN puedes encender el PC apagado desde otro equipo de tu red local.</p></details>
+    <details class="card"><summary>¿El móvil necesita el .exe?</summary><p>No. En Android puedes instalar la app <code>.apk</code> de la misma release o abrir MiPC en el navegador y «Añadir a pantalla de inicio» (queda como una app instalable). El ZIP con <code>.exe</code> es solo para Windows.</p></details>
+    <details class="card"><summary>¿Cuánto cuesta?</summary><p>Nada. Es gratis y open source (MIT), en Rust. Solo necesitas una cuenta gratuita de Tailscale.</p></details>
+  </section>
+
+  <section class="cta-final" aria-labelledby="cta-h">
+    <h2 id="cta-h">Tu PC, en tu bolsillo</h2>
+    <p class="sub" style="margin-left:auto;margin-right:auto">Descarga, descomprime, doble clic. En 3 minutos apagas tu PC desde la cama.</p>
+    <a class="btn btn-primary" href="https://github.com/mayoraldaniel301/MiPC/releases/latest/download/MiPC-windows-x64.zip">⬇ Descargar para Windows (ZIP)</a>
+    <a class="btn btn-ghost" href="https://github.com/mayoraldaniel301/MiPC">Ver el código en GitHub</a>
+  </section>
+</main>
+<footer><div class="wrap foot-in">
+  <span>Hecho por <a href="https://github.com/mayoraldaniel301">Daniel Mayoral</a> · Licencia MIT</span>
+  <span>Privado con <a href="https://tailscale.com">Tailscale</a> · Sin telemetría</span>
+</div></footer>
+</body></html>
