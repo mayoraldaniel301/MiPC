@@ -43,7 +43,7 @@ if (Get-Command tailscale -ErrorAction SilentlyContinue) {
 
 Write-Host "`nArrancando MiPC en http://127.0.0.1:$port ..." -ForegroundColor Green
 Write-Host "En esta ventana saldra tu CODIGO DE INSTALACION (solo la primera vez)."
-Write-Host "Abre la URL (local o https://...ts.net) en el movil, escribe el codigo, crea tu contrasena y guarda el 2FA."
+Write-Host "Abre la URL (local o https://...ts.net) en el movil, escribe el codigo y crea tu contrasena. El 2FA es opcional en Ajustes."
 Write-Host "Consejo: anade la pagina a la pantalla de inicio del movil (es una app instalable)."
 & $exe
 exit $LASTEXITCODE

@@ -1,6 +1,6 @@
 [package]
 name = "mipc"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 rust-version = "1.101"
 description = "Controla tu PC Windows desde el móvil, privado con Tailscale"

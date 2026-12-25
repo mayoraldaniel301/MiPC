@@ -56,11 +56,14 @@ Necesitas 3 cosas: tu PC Windows, tu móvil Android y **Tailscale**
 2. Android pedirá permiso para instalar apps de fuera de Play Store:
    acéptalo (es normal, MiPC no está en la tienda).
 3. Abre MiPC y pega tu dirección `https://…ts.net` del paso 2.
-4. Escribe el **código de instalación**, crea tu contraseña y guarda el
-   código 2FA en tu app de autenticación (Google Authenticator, Authy…).
+4. Escribe el **código de instalación** y crea tu contraseña. Ya está:
+   entras solo con la contraseña.
 
-Ya está. A partir de ahora: abres la app, contraseña + 2FA, y controlas
-tu PC desde donde estés — en casa o fuera.
+El doble factor (2FA) es **opcional**: si lo quieres, actívalo en
+Ajustes → «Doble factor (2FA)» con tu app de autenticación.
+
+A partir de ahora: abres la app, contraseña, y controlas tu PC desde
+donde estés — en casa o fuera.
 
 > ¿Sin APK? También funciona en el navegador del móvil: abre tu
 > dirección `https://…ts.net` en Chrome y toca «Instalar app» /
@@ -95,8 +98,8 @@ tu PC desde donde estés — en casa o fuera.
 - 💬 **Discord en un toque**: manda el estado y una captura de tu PC a
   tu servidor. 🌙 Rutinas «a dormir», modo juego y modo cine.
 - 🔒 **Seguro**: solo funciona dentro de tu red privada de Tailscale,
-  con contraseña + 2FA. Nada se expone a internet y no hay que abrir
-  ningún puerto.
+  con contraseña (y 2FA opcional si lo activas). Nada se expone a
+  internet y no hay que abrir ningún puerto.
 
 ## 📸 Capturas
 

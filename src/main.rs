@@ -34,7 +34,15 @@ struct Program {
 #[derive(Clone, Serialize, Deserialize)]
 struct Config {
     password_hash: String,
+    #[serde(default)]
     totp_secret: String,
+    // 2FA opcional: solo se pide código si es true y hay secreto.
+    // Las configs antiguas (sin este campo) cargan con false y su
+    // secreto se conserva intacto, así que nada se rompe al actualizar.
+    #[serde(default)]
+    two_factor_enabled: bool,
+    #[serde(default)]
+    totp_pending_secret: String,
     #[serde(default)]
     roots: Vec<String>,
     #[serde(default)]
@@ -67,6 +75,16 @@ struct App {
 }
 
 type Shared = Arc<App>;
+
+fn totp_required(cfg: &Config) -> bool {
+    cfg.two_factor_enabled && !cfg.totp_secret.is_empty()
+}
+
+fn password_ok(cfg: &Config, password: &str) -> bool {
+    PasswordHash::new(&cfg.password_hash)
+        .map(|h| Argon2::default().verify_password(password.as_bytes(), &h).is_ok())
+        .unwrap_or(false)
+}
 
 fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
@@ -146,15 +164,16 @@ async fn setup(State(app): State<Shared>, Json(req): Json<SetupReq>) -> Response
         Ok(h) => h.to_string(),
         Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "Error al guardar la contraseña."),
     };
-    let mut secret = [0u8; 20];
-    rand::thread_rng().fill_bytes(&mut secret);
-    let totp_secret = mipc::base32_encode(&secret);
     let home = std::env::var("USERPROFILE")
         .or_else(|_| std::env::var("HOME"))
         .unwrap_or_else(|_| ".".into());
+    // Sin 2FA obligatorio: la cuenta nace con solo contraseña.
+    // El doble factor es opcional y se activa después en Ajustes.
     let cfg = Config {
         password_hash: hash,
-        totp_secret: totp_secret.clone(),
+        totp_secret: String::new(),
+        two_factor_enabled: false,
+        totp_pending_secret: String::new(),
         roots: vec![home], pc_name: String::new(), mac: String::new(), onboarded: false, discord_webhook: String::new(),
         programs: vec![],
     };
@@ -164,9 +183,8 @@ async fn setup(State(app): State<Shared>, Json(req): Json<SetupReq>) -> Response
     *app.config.lock().unwrap() = Some(cfg);
     app.log("setup", "Configuración inicial creada");
     Json(serde_json::json!({
-        "totp_secret": totp_secret,
-        "otpauth": format!("otpauth://totp/MiPC:pc?secret={totp_secret}&issuer=MiPC"),
-        "message": "Guarda este secreto en tu app de autenticación (Google Authenticator, Authy…). No se volverá a mostrar."
+        "ok": true,
+        "message": "Cuenta creada. Entra con tu contraseña; el 2FA es opcional en Ajustes."
     }))
     .into_response()
 }
@@ -174,6 +192,9 @@ async fn setup(State(app): State<Shared>, Json(req): Json<SetupReq>) -> Response
 #[derive(Deserialize)]
 struct LoginReq {
     password: String,
+    // Opcional: solo se usa si el 2FA está activado. Los clientes
+    // antiguos que lo envían siguen funcionando (se ignora si no hace falta).
+    #[serde(default)]
     code: String,
 }
 
@@ -190,22 +211,29 @@ async fn login(State(app): State<Shared>, headers: HeaderMap, Json(req): Json<Lo
     let Some(cfg) = cfg else {
         return err(StatusCode::PRECONDITION_FAILED, "MiPC aún no está configurado.");
     };
-    let parsed = PasswordHash::new(&cfg.password_hash);
-    let pass_ok = parsed
-        .map(|h| Argon2::default().verify_password(req.password.as_bytes(), &h).is_ok())
-        .unwrap_or(false);
     if req.password.len()>128 || req.code.len()>10 { return err(StatusCode::BAD_REQUEST,"Datos no válidos."); }
-    let step=now()/30; let code_ok = *app.last_totp_step.lock().unwrap()!=step && mipc::totp_verify(&cfg.totp_secret, &req.code, now());
-    if !pass_ok || !code_ok {
+    let required = totp_required(&cfg);
+    let fail_msg = if required { "Contraseña o código incorrectos." } else { "Contraseña incorrecta." };
+    if !password_ok(&cfg, &req.password) {
         app.login_fails.lock().unwrap().push(now());
-        app.log("login_fallido", "Contraseña o código incorrectos");
-        return err(StatusCode::UNAUTHORIZED, "Contraseña o código incorrectos.");
+        app.log("login_fallido", "Contraseña incorrecta");
+        return err(StatusCode::UNAUTHORIZED, fail_msg);
     }
-    *app.last_totp_step.lock().unwrap()=step;
+    if required {
+        let step = now() / 30;
+        let code_ok = *app.last_totp_step.lock().unwrap() != step
+            && mipc::totp_verify(&cfg.totp_secret, &req.code, now());
+        if !code_ok {
+            app.login_fails.lock().unwrap().push(now());
+            app.log("login_fallido", "Código 2FA incorrecto");
+            return err(StatusCode::UNAUTHORIZED, fail_msg);
+        }
+        *app.last_totp_step.lock().unwrap() = step;
+    }
     let token = random_token();
     app.sessions.lock().unwrap().insert(token_hash(&token), now() + 7 * 24 * 3600);
     app.log("login", "Sesión iniciada");
-    let mut resp = Json(serde_json::json!({ "ok": true })).into_response();
+    let mut resp = Json(serde_json::json!({ "ok": true, "two_factor_required": required })).into_response();
     resp.headers_mut().insert(
         header::SET_COOKIE,
         format!("{COOKIE}={token}; HttpOnly; SameSite=Strict;{} Path=/; Max-Age=604800", if headers.get("x-forwarded-proto").and_then(|v|v.to_str().ok())==Some("https") {" Secure;"} else {""})
@@ -238,12 +266,114 @@ async fn revoke_all(State(app): State<Shared>, headers: HeaderMap) -> Response {
     Json(serde_json::json!({ "ok": true })).into_response()
 }
 
+/// 2FA opcional — paso 1: genera un secreto pendiente (aún NO se exige al entrar).
+async fn twofa_enable(State(app): State<Shared>, headers: HeaderMap) -> Response {
+    if let Err(r) = require(&app, &headers) {
+        return r;
+    }
+    let mut secret = [0u8; 20];
+    rand::thread_rng().fill_bytes(&mut secret);
+    let pending = mipc::base32_encode(&secret);
+    let snap = {
+        let mut g = app.config.lock().unwrap();
+        let Some(cfg) = g.as_mut() else {
+            return err(StatusCode::PRECONDITION_FAILED, "Sin configurar.");
+        };
+        if totp_required(cfg) {
+            return err(StatusCode::CONFLICT, "El doble factor ya está activado.");
+        }
+        cfg.totp_pending_secret = pending.clone();
+        cfg.clone()
+    };
+    if app.save_config(&snap).is_err() {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "No se pudo guardar la configuración.");
+    }
+    app.log("2fa_inicio", "Activación de 2FA iniciada");
+    Json(serde_json::json!({
+        "totp_secret": pending,
+        "otpauth": format!("otpauth://totp/MiPC:pc?secret={pending}&issuer=MiPC")
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+struct TotpCodeReq {
+    #[serde(default)]
+    code: String,
+}
+
+/// 2FA opcional — paso 2: confirma el código del secreto pendiente y lo activa.
+async fn twofa_confirm(State(app): State<Shared>, headers: HeaderMap, Json(req): Json<TotpCodeReq>) -> Response {
+    if let Err(r) = require(&app, &headers) {
+        return r;
+    }
+    if req.code.len() > 10 {
+        return err(StatusCode::BAD_REQUEST, "Código no válido.");
+    }
+    let snap = {
+        let mut g = app.config.lock().unwrap();
+        let Some(cfg) = g.as_mut() else {
+            return err(StatusCode::PRECONDITION_FAILED, "Sin configurar.");
+        };
+        if cfg.totp_pending_secret.is_empty() {
+            return err(StatusCode::BAD_REQUEST, "Primero activa el 2FA para obtener el secreto.");
+        }
+        if !mipc::totp_verify(&cfg.totp_pending_secret, &req.code, now()) {
+            return err(StatusCode::UNAUTHORIZED, "Código incorrecto.");
+        }
+        cfg.totp_secret = std::mem::take(&mut cfg.totp_pending_secret);
+        cfg.two_factor_enabled = true;
+        cfg.clone()
+    };
+    if app.save_config(&snap).is_err() {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "No se pudo guardar la configuración.");
+    }
+    // El código de confirmación no se puede reutilizar para entrar.
+    *app.last_totp_step.lock().unwrap() = now() / 30;
+    app.log("2fa_activado", "Doble factor activado");
+    Json(serde_json::json!({ "ok": true })).into_response()
+}
+
+#[derive(Deserialize)]
+struct TwofaDisableReq {
+    #[serde(default)]
+    password: String,
+}
+
+/// Quita el 2FA: exige la contraseña, apaga el interruptor y borra el secreto.
+async fn twofa_disable(State(app): State<Shared>, headers: HeaderMap, Json(req): Json<TwofaDisableReq>) -> Response {
+    if let Err(r) = require(&app, &headers) {
+        return r;
+    }
+    if req.password.len() > 128 {
+        return err(StatusCode::BAD_REQUEST, "Datos no válidos.");
+    }
+    let snap = {
+        let mut g = app.config.lock().unwrap();
+        let Some(cfg) = g.as_mut() else {
+            return err(StatusCode::PRECONDITION_FAILED, "Sin configurar.");
+        };
+        if !password_ok(cfg, &req.password) {
+            return err(StatusCode::UNAUTHORIZED, "Contraseña incorrecta.");
+        }
+        cfg.two_factor_enabled = false;
+        cfg.totp_secret = String::new();
+        cfg.totp_pending_secret = String::new();
+        cfg.clone()
+    };
+    if app.save_config(&snap).is_err() {
+        return err(StatusCode::INTERNAL_SERVER_ERROR, "No se pudo guardar la configuración.");
+    }
+    app.log("2fa_desactivado", "Doble factor desactivado");
+    Json(serde_json::json!({ "ok": true })).into_response()
+}
+
 async fn state(State(app): State<Shared>, headers: HeaderMap) -> Response {
     let configured = app.config.lock().unwrap().is_some();
     Json(serde_json::json!({
         "configured": configured,
         "authenticated": app.authed(&headers),
-        "version": env!("CARGO_PKG_VERSION"), "hostname": app.config.lock().unwrap().as_ref().filter(|c|!c.pc_name.is_empty()).map(|c|c.pc_name.clone()).unwrap_or_else(||System::host_name().unwrap_or_else(||"Mi PC".into())), "mac": app.config.lock().unwrap().as_ref().map(|c|c.mac.clone()).unwrap_or_default(), "onboarded": app.config.lock().unwrap().as_ref().map(|c|c.onboarded).unwrap_or(false),
+        "version": env!("CARGO_PKG_VERSION"), "hostname": app.config.lock().unwrap().as_ref().filter(|c|!c.pc_name.is_empty()).map(|c|c.pc_name.clone()).unwrap_or_else(||System::host_name().unwrap_or_else(||"Mi PC".into())), "mac": app.config.lock().unwrap().as_ref().map(|c|c.mac.clone()).unwrap_or_default(), "onboarded": app.config.lock().unwrap().as_ref().map(|c|c.onboarded).unwrap_or(false), "two_factor_enabled": app.config.lock().unwrap().as_ref().map(|c|c.two_factor_enabled).unwrap_or(false), "two_factor_required": app.config.lock().unwrap().as_ref().map(|c|totp_required(c)).unwrap_or(false),
     }))
     .into_response()
 }
@@ -971,6 +1101,9 @@ async fn main() {
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))
         .route("/api/sessions/revoke", post(revoke_all))
+        .route("/api/auth/2fa/enable", post(twofa_enable))
+        .route("/api/auth/2fa/confirm", post(twofa_confirm))
+        .route("/api/auth/2fa/disable", post(twofa_disable))
         .route("/api/status", get(status))
         .route("/api/power", post(power))
         .route("/api/power/cancel", post(power_cancel))

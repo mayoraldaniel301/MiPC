@@ -150,6 +150,10 @@ function App() {
   useEffect(()=>{document.documentElement.style.setProperty('--cyan',accent);localStorage.setItem('mipc-accent',accent)},[accent])
   const [mem,setMem]=useState<any>(null)
   const [qr,setQr]=useState('')
+  const [faSecret,setFaSecret]=useState<any>(null)
+  const [faQr,setFaQr]=useState('')
+  const [faCode,setFaCode]=useState('')
+  const [faPass,setFaPass]=useState('')
   const [alerts,setAlerts]=useState<any[]>([])
   const [widget,setWidget]=useState<any>(null)
   const [favs, setFavs] = useState<string[]>(() => JSON.parse(localStorage.getItem('mipc-favs') || '[]'))
@@ -200,8 +204,8 @@ function App() {
     const submit = async () => {
       try {
         if (setup) { if(form.password!==form.password2) throw new Error('Las contraseñas no coinciden.')
-          const r = await api('/api/setup', { method: 'POST', body: JSON.stringify({ password: form.password, setup_code: form.setupCode }) })
-          toast(`Secreto 2FA (guárdalo en tu app de autenticación): ${r.totp_secret}`)
+          await api('/api/setup', { method: 'POST', body: JSON.stringify({ password: form.password, setup_code: form.setupCode }) })
+          toast('Cuenta creada ✓ Entra con tu contraseña. El 2FA es opcional en Ajustes.')
         } else await api('/api/login', { method: 'POST', body: JSON.stringify(form) })
         refresh()
       } catch (e: any) { toast(e.message) }
@@ -211,7 +215,7 @@ function App() {
       <form className="auth-card" onSubmit={e => { e.preventDefault(); submit() }}>
         <div className="logo" aria-hidden="true">⏻</div>
         <h1>MiPC</h1>
-        <p>{setup ? 'Bienvenido. 1) Escribe el código que muestra MiPC en tu PC. 2) Crea tu contraseña. 3) Guarda el 2FA.' : `Tu PC, en tu bolsillo · ${state.hostname}`}</p>
+        <p>{setup ? 'Bienvenido. 1) Escribe el código que muestra MiPC en tu PC. 2) Crea tu contraseña.' : `Tu PC, en tu bolsillo · ${state.hostname}`}</p>
         <label>Contraseña
           <input type="password" autoComplete={setup ? 'new-password' : 'current-password'} value={form.password}
             onChange={e => setForm({ ...form, password: e.target.value })} required />
@@ -219,13 +223,13 @@ function App() {
         {setup && <><label>Código de instalación (en la ventana de MiPC)
           <input autoComplete="one-time-code" placeholder="8 caracteres" value={form.setupCode} onChange={e=>setForm({...form,setupCode:e.target.value.toUpperCase()})} required /></label>
         <label>Repite la contraseña<input type="password" autoComplete="new-password" value={form.password2} onChange={e=>setForm({...form,password2:e.target.value})} required /></label></>}
-        {!setup && <label>Código 2FA
+        {!setup && state.two_factor_required && <label>Código 2FA
           <input inputMode="numeric" autoComplete="one-time-code" placeholder="6 dígitos" value={form.code}
             onChange={e => setForm({ ...form, code: e.target.value })} required />
         </label>}
         <button className="primary big-btn" type="submit">{setup ? 'Crear cuenta' : 'Entrar'}</button>
         {msg && <p className="msg" role="status">{msg}</p>}
-        <small className="fine">Privado con Tailscale · contraseña + 2FA · sin exposición a internet</small>
+        <small className="fine">Privado con Tailscale · contraseña (2FA opcional) · sin exposición a internet</small>
       </form>
     </main>
   }
@@ -454,7 +458,7 @@ function App() {
             <button key={c} className="chip" aria-pressed={accent===c} onClick={()=>setAccent(c)}><i className="swatch" style={{background:c}}/>{n}</button>)}</div>
         </section>
         <section className="card"><h2>📱 Conectar otro móvil (QR)</h2>
-          <p className="empty">Escanea este QR con el otro móvil para abrir MiPC. Tendrá que iniciar sesión con tu contraseña y 2FA.</p>
+          <p className="empty">Escanea este QR con el otro móvil para abrir MiPC. Tendrá que iniciar sesión con tu contraseña (y tu código 2FA solo si lo tienes activado).</p>
           {qr?<img src={qr} alt="QR para conectar a MiPC" width={220} height={220}/>:<button className="primary" onClick={async()=>setQr(await QRCode.toDataURL(location.href,{width:440,margin:2}))}>Mostrar QR</button>}
         </section>
         <section className="card"><h2>🧩 Widget de estado</h2>
@@ -468,6 +472,24 @@ function App() {
             <button className="primary" onClick={async()=>{const r=await api('/api/config/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));a.download='mipc-config.json';a.click();toast('Copia descargada ✓')}}>Descargar copia</button>
             <label className="ghost">Restaurar copia<input type="file" accept="application/json" hidden onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{await api('/api/config/import',{method:'POST',body:await f.text()});toast('Configuración restaurada ✓');refresh()}catch(err:any){toast(err.message)}}}/></label>
           </div>
+        </section>
+        <section className="card"><h2>🔑 Doble factor (2FA) — opcional</h2>
+          {state.two_factor_required ? <>
+            <p className="empty">Activado: al entrar pedirás contraseña + código de tu app de autenticación.</p>
+            <label>Tu contraseña para desactivarlo<input type="password" autoComplete="current-password" value={faPass} onChange={e=>setFaPass(e.target.value)}/></label>
+            <button className="ghost" onClick={async()=>{try{await api('/api/auth/2fa/disable',{method:'POST',body:JSON.stringify({password:faPass})});setFaPass('');toast('2FA desactivado: desde ahora solo contraseña ✓');refresh()}catch(e:any){toast(e.message)}}}>Desactivar 2FA</button>
+          </> : <>
+            <p className="empty">Desactivado: entras solo con tu contraseña. Actívalo si quieres un código extra de tu app de autenticación.</p>
+            {!faSecret && <button className="primary" onClick={async()=>{try{const r=await api('/api/auth/2fa/enable',{method:'POST'});setFaSecret(r);setFaQr(await QRCode.toDataURL(r.otpauth,{width:440,margin:2}))}catch(e:any){toast(e.message)}}}>Activar 2FA</button>}
+            {faSecret && <>
+              <p className="empty">Escanea el QR (o añade el secreto a mano) en tu app de autenticación y escribe el código para confirmar:</p>
+              <img src={faQr} alt="QR del secreto 2FA" width={220} height={220}/>
+              <p className="empty">Secreto: <code>{faSecret.totp_secret}</code></p>
+              <label>Código de 6 dígitos<input inputMode="numeric" autoComplete="one-time-code" value={faCode} onChange={e=>setFaCode(e.target.value)}/></label>
+              <button className="primary" onClick={async()=>{try{await api('/api/auth/2fa/confirm',{method:'POST',body:JSON.stringify({code:faCode})});setFaSecret(null);setFaCode('');setFaQr('');toast('2FA activado ✓');refresh()}catch(e:any){toast(e.message)}}}>Confirmar y activar</button>
+              <button className="ghost" onClick={()=>{setFaSecret(null);setFaCode('');setFaQr('')}}>Cancelar</button>
+            </>}
+          </>}
         </section>
         <section className="card"><h2>💬 Compartir en Discord</h2>
           <p className="empty">Pega tu webhook de Discord (Ajustes del canal → Integraciones → Webhooks). Solo tú lo configuras; no va en el código.</p>
@@ -483,7 +505,7 @@ function App() {
           <p className="empty">MiPC <strong>nunca guarda tu contraseña de Windows</strong>: guardarla sería un agujero de seguridad enorme.</p>
           <ol className="empty">
             <li>Enciende el PC con Wake on LAN (Energía).</li>
-            <li>Entra a MiPC con tu contraseña + 2FA: ya controlas energía, archivos y programas sin desbloquear Windows.</li>
+            <li>Entra a MiPC con tu contraseña: ya controlas energía, archivos y programas sin desbloquear Windows.</li>
             <li>Si necesitas el escritorio desbloqueado, usa Windows Hello/PIN en persona, o activa en Windows el inicio de sesión automático solo si tu PC está en un sitio seguro (Configuración → Cuentas → Opciones de inicio de sesión). MiPC no lo automatiza por ti.</li>
           </ol>
           <small className="fine">Bloquear sí puedes desde Energía, con confirmación manteniendo pulsado.</small>
