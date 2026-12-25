@@ -1,4 +1,4 @@
-# MiPC ⏻ Tu PC, en tu bolsillo
+# MiPC — Tu PC, en tu bolsillo
 
 **Apaga tu PC desde la cama** 😴 — y enciéndelo, libera RAM, abre
 programas y mira tus archivos, todo desde el móvil. Gratis y privado:
