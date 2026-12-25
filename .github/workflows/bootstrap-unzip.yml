@@ -1,0 +1,40 @@
+name: Bootstrap unzip temporal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir proyecto publico y hacer commit en main
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/mipc
+          unzip -q -o mipc-publico.zip -d /tmp/mipc
+          SRC=/tmp/mipc
+          if [ ! -f "$SRC/README.md" ]; then
+            DIRS=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d | wc -l)
+            FILES=$(find "$SRC" -mindepth 1 -maxdepth 1 -type f | wc -l)
+            if [ "$DIRS" = "1" ] && [ "$FILES" = "0" ]; then
+              SRC=$(find "$SRC" -mindepth 1 -maxdepth 1 -type d)
+            fi
+          fi
+          echo "Origen: $SRC"
+          find "$SRC" -maxdepth 3 -print | sort | head -n 400
+          rsync -a --exclude '.git/' --exclude '.env' --exclude '.env.*' --exclude 'mipc-config.json' --exclude 'config.json' --exclude '*.local.json' --exclude '*.pem' --exclude '*.key' --exclude 'credentials.json' --exclude 'target/' --exclude 'node_modules/' --exclude 'mipc-publico.zip' "$SRC"/ ./
+          rm -f mipc-publico.zip .github/workflows/bootstrap-unzip.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "Sin cambios"
+          else
+            git commit -m "Actualiza proyecto publico MiPC v0.2.0: video, GIF, capturas HD y workflow de release"
+            git push
+          fi
