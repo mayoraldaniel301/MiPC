@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MiPC",
+  "version": "0.2.0",
+  "identifier": "es.danielmayoral.mipc",
+  "build": {
+    "frontendDist": "../../frontend/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "MiPC",
+        "width": 1180,
+        "height": 800,
+        "url": "http://127.0.0.1:18081"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/256x256.png",
+      "icons/512x512.png"
+    ],
+    "resources": {
+      "resources/mipc.exe": "mipc.exe",
+      "resources/frontend-dist": "frontend/dist"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+target/
+frontend/node_modules/
+mipc-config.json
+mipc.log
+*.mipc-part
+mipc.log.1
+entrega/
