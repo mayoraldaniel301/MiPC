@@ -24,7 +24,7 @@ jobs:
           java-version: "17"
 
       - name: SDK de Android
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Instalar plataforma y build-tools
         run: |
