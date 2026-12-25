@@ -1,0 +1,24 @@
+[package]
+name = "mipc"
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.101"
+description = "Controla tu PC Windows desde el móvil, privado con Tailscale"
+license = "MIT"
+
+[dependencies]
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+argon2 = "0.5"
+rand = "0.8"
+sysinfo = "0.33"
+sha1 = "0.10"
+hmac = "0.12"
+ureq = { version = "2", features = ["json", "tls"] }
+
+[profile.release]
+opt-level = 2
+# Limpia rutas absolutas (usuario/carpeta personal) de los objetos del binario.
+trim-paths = "object"
