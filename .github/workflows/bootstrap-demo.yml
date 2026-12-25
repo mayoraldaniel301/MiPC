@@ -13,16 +13,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Recuperar capturas HD de demo desde el ZIP del historial
+      - name: Recuperar capturas HD desde el ZIP del historial
         run: |
           set -euo pipefail
           git show c456703f8fc7d2ad74a00c778fe52d32174c9adb^:mipc-publico.zip > /tmp/mipc.zip
+          ls -lh /tmp/mipc.zip
+          unzip -l /tmp/mipc.zip | head -n 200
           mkdir -p /tmp/mipc demo
           unzip -q -o /tmp/mipc.zip -d /tmp/mipc
-          ls -lh /tmp/mipc/demo || true
-          git check-ignore -v /tmp/mipc/demo/* demo/* 2>/dev/null || true
-          cp -v /tmp/mipc/demo/*.png demo/ || true
-          cp -v /tmp/mipc/demo/*.gif demo/ || true
+          find /tmp/mipc -maxdepth 2 -print | sort
+          find /tmp/mipc -type f \( -iname '*.png' -o -iname '*.gif' -o -iname '*.mp4' \) -exec ls -lh {} +
+          for f in panel.png encender.png discord.png promo-cixo.gif; do
+            src=$(find /tmp/mipc -type f -name "$f" | head -n 1)
+            if [ -n "$src" ]; then cp -v "$src" "demo/$f"; else echo "No encontrado: $f"; fi
+          done
           ls -lh demo
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
